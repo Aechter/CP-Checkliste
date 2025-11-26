@@ -1,11 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import * as Extensions from "trimble-connect-project-workspace-api";
-import type { TCExtensionAPI } from "trimble-connect-project-workspace-api/lib/api";
-import type { ConnectProject } from "trimble-connect-project-workspace-api/lib/ConnectProject";
 
 interface TrimbleConnectContextValue {
-  api: TCExtensionAPI | null;
-  project: ConnectProject | null;
+  api: any | null;
+  project: any | null;
   isLoading: boolean;
   error: Error | null;
 }
@@ -30,8 +28,8 @@ interface TrimbleConnectProviderProps {
 }
 
 export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps) {
-  const [api, setApi] = useState<TCExtensionAPI | null>(null);
-  const [project, setProject] = useState<ConnectProject | null>(null);
+  const [api, setApi] = useState<any | null>(null);
+  const [project, setProject] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 

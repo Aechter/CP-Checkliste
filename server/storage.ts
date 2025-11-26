@@ -111,6 +111,7 @@ export class MemStorage implements IStorage {
     const item: ChecklistItem = {
       ...insertItem,
       id,
+      completed: insertItem.completed ?? false,
       createdAt: new Date(),
     };
     this.items.set(id, item);
