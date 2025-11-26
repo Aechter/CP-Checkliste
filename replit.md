@@ -21,8 +21,9 @@ A German-language web extension called "CP-Checklisten" (Christmann + Pfeifer Ch
 4. **Due Dates**: Optional due date with color-coded badges (overdue, today, future)
 5. **Priority Levels**: High (Hoch), Medium (Mittel), Low (Niedrig) with color-coded badges
 6. **Templates (Vorlagen)**: Reusable checklist templates for standardized workflows
-7. **Trimble Connect Integration**: Embedded within Trimble Connect workspace
-8. **Project Context**: Automatically associates checklists with current Trimble Connect project
+7. **User Attribution**: Tracks and displays who created each checklist (from Trimble Connect)
+8. **Trimble Connect Integration**: Embedded within Trimble Connect workspace
+9. **Project Context**: Automatically associates checklists with current Trimble Connect project
 
 ## Project Structure
 
@@ -65,6 +66,8 @@ shared/
 - `id`: Unique identifier (UUID)
 - `title`: Checklist title
 - `projectId`: Associated Trimble Connect project ID
+- `createdBy`: Optional user ID from Trimble Connect
+- `createdByName`: Optional user display name from Trimble Connect
 - `createdAt`: Creation timestamp
 
 ### ChecklistItem
@@ -74,6 +77,10 @@ shared/
 - `completed`: Completion status (boolean)
 - `dueDate`: Optional due date (timestamp)
 - `priority`: Optional priority level (enum: "low", "medium", "high")
+- `assignedTo`: Optional assigned user ID (for future use)
+- `assignedToName`: Optional assigned user name (for future use)
+- `createdBy`: Optional creator user ID from Trimble Connect
+- `createdByName`: Optional creator display name from Trimble Connect
 - `createdAt`: Creation timestamp
 
 ### Template (Vorlage)
@@ -186,6 +193,13 @@ npm run db:push
 ```
 
 ## Recent Changes
+
+### 2025-11-26 (Phase 4): User Attribution
+- Added createdBy and createdByName fields to checklists and checklist items
+- TrimbleConnectContext now fetches user info from Trimble Connect API
+- Checklists display creator name with User icon ("Erstellt von [Name]")
+- User info persists when creating checklists directly or from templates
+- All checklist items also track creator for future multi-user features
 
 ### 2025-11-26 (Phase 3): Templates Feature
 - Added checklistTemplates and templateItems database tables
