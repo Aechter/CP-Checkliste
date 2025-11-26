@@ -9,14 +9,20 @@ import {
   type InsertTemplate,
   type TemplateItem,
   type InsertTemplateItem,
+  type Comment,
+  type InsertComment,
+  type TeamMember,
+  type InsertTeamMember,
   users,
   checklists,
   checklistItems,
   checklistTemplates,
   templateItems,
+  comments,
+  teamMembers,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and, or, ilike, desc, sql } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -51,6 +57,29 @@ export interface IStorage {
   createChecklistFromTemplate(templateId: string, projectId: string, createdBy?: string, createdByName?: string): Promise<Checklist>;
   // Create template from checklist
   createTemplateFromChecklist(checklistId: string, title: string, description?: string): Promise<Template>;
+
+  // Comment methods
+  getCommentsByItem(itemId: string): Promise<Comment[]>;
+  getCommentById(id: string): Promise<Comment | undefined>;
+  createComment(comment: InsertComment): Promise<Comment>;
+  updateComment(id: string, text: string): Promise<Comment | undefined>;
+  deleteComment(id: string): Promise<boolean>;
+  getCommentCountByItem(itemId: string): Promise<number>;
+
+  // Team member methods
+  getTeamMembersByProject(projectId: string): Promise<TeamMember[]>;
+  getTeamMemberById(id: string): Promise<TeamMember | undefined>;
+  upsertTeamMember(member: InsertTeamMember): Promise<TeamMember>;
+  syncTeamMembers(projectId: string, members: InsertTeamMember[]): Promise<TeamMember[]>;
+
+  // Search and filter methods
+  searchChecklists(projectId: string, query: string): Promise<Checklist[]>;
+  getFilteredItems(checklistId: string, filters: {
+    priority?: string;
+    completed?: boolean;
+    hasAssignment?: boolean;
+    overdue?: boolean;
+  }): Promise<ChecklistItem[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -241,6 +270,113 @@ export class DatabaseStorage implements IStorage {
     }
 
     return template;
+  }
+
+  // Comment methods
+  async getCommentsByItem(itemId: string): Promise<Comment[]> {
+    return await db.select().from(comments).where(eq(comments.itemId, itemId)).orderBy(desc(comments.createdAt));
+  }
+
+  async getCommentById(id: string): Promise<Comment | undefined> {
+    const result = await db.select().from(comments).where(eq(comments.id, id)).limit(1);
+    return result[0];
+  }
+
+  async createComment(insertComment: InsertComment): Promise<Comment> {
+    const result = await db.insert(comments).values(insertComment).returning();
+    return result[0];
+  }
+
+  async updateComment(id: string, text: string): Promise<Comment | undefined> {
+    const result = await db.update(comments).set({ text }).where(eq(comments.id, id)).returning();
+    return result[0];
+  }
+
+  async deleteComment(id: string): Promise<boolean> {
+    const result = await db.delete(comments).where(eq(comments.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getCommentCountByItem(itemId: string): Promise<number> {
+    const result = await db.select({ count: sql<number>`count(*)` }).from(comments).where(eq(comments.itemId, itemId));
+    return Number(result[0]?.count ?? 0);
+  }
+
+  // Team member methods
+  async getTeamMembersByProject(projectId: string): Promise<TeamMember[]> {
+    return await db.select().from(teamMembers).where(eq(teamMembers.projectId, projectId));
+  }
+
+  async getTeamMemberById(id: string): Promise<TeamMember | undefined> {
+    const result = await db.select().from(teamMembers).where(eq(teamMembers.id, id)).limit(1);
+    return result[0];
+  }
+
+  async upsertTeamMember(member: InsertTeamMember): Promise<TeamMember> {
+    const result = await db
+      .insert(teamMembers)
+      .values({ ...member, lastSynced: new Date() })
+      .onConflictDoUpdate({
+        target: teamMembers.id,
+        set: { 
+          displayName: member.displayName,
+          email: member.email,
+          role: member.role,
+          lastSynced: new Date(),
+        },
+      })
+      .returning();
+    return result[0];
+  }
+
+  async syncTeamMembers(projectId: string, members: InsertTeamMember[]): Promise<TeamMember[]> {
+    const results: TeamMember[] = [];
+    for (const member of members) {
+      const result = await this.upsertTeamMember({ ...member, projectId });
+      results.push(result);
+    }
+    return results;
+  }
+
+  // Search and filter methods
+  async searchChecklists(projectId: string, query: string): Promise<Checklist[]> {
+    return await db.select().from(checklists).where(
+      and(
+        eq(checklists.projectId, projectId),
+        ilike(checklists.title, `%${query}%`)
+      )
+    );
+  }
+
+  async getFilteredItems(checklistId: string, filters: {
+    priority?: string;
+    completed?: boolean;
+    hasAssignment?: boolean;
+    overdue?: boolean;
+  }): Promise<ChecklistItem[]> {
+    const conditions = [eq(checklistItems.checklistId, checklistId)];
+
+    if (filters.priority) {
+      conditions.push(eq(checklistItems.priority, filters.priority));
+    }
+
+    if (filters.completed !== undefined) {
+      conditions.push(eq(checklistItems.completed, filters.completed));
+    }
+
+    if (filters.hasAssignment !== undefined) {
+      if (filters.hasAssignment) {
+        conditions.push(sql`${checklistItems.assignedTo} IS NOT NULL`);
+      } else {
+        conditions.push(sql`${checklistItems.assignedTo} IS NULL`);
+      }
+    }
+
+    if (filters.overdue) {
+      conditions.push(sql`${checklistItems.dueDate} < NOW() AND ${checklistItems.completed} = false`);
+    }
+
+    return await db.select().from(checklistItems).where(and(...conditions));
   }
 }
 
