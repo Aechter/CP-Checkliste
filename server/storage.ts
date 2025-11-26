@@ -5,8 +5,12 @@ import {
   type InsertChecklist,
   type ChecklistItem,
   type InsertChecklistItem,
+  users,
+  checklists,
+  checklistItems,
 } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq, and } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -26,110 +30,81 @@ export interface IStorage {
   deleteItem(id: string): Promise<boolean>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private checklists: Map<string, Checklist>;
-  private items: Map<string, ChecklistItem>;
-
-  constructor() {
-    this.users = new Map();
-    this.checklists = new Map();
-    this.items = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+    return result[0];
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const result = await db.select().from(users).where(eq(users.username, username)).limit(1);
+    return result[0];
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const result = await db.insert(users).values(insertUser).returning();
+    return result[0];
   }
 
   async getChecklistsByProject(projectId: string): Promise<Checklist[]> {
-    return Array.from(this.checklists.values()).filter(
-      (checklist) => checklist.projectId === projectId
-    );
+    return await db.select().from(checklists).where(eq(checklists.projectId, projectId));
   }
 
   async getChecklistById(id: string): Promise<Checklist | undefined> {
-    return this.checklists.get(id);
+    const result = await db.select().from(checklists).where(eq(checklists.id, id)).limit(1);
+    return result[0];
   }
 
   async createChecklist(insertChecklist: InsertChecklist): Promise<Checklist> {
-    const id = randomUUID();
-    const checklist: Checklist = {
-      ...insertChecklist,
-      id,
-      createdAt: new Date(),
-    };
-    this.checklists.set(id, checklist);
-    return checklist;
+    const result = await db.insert(checklists).values(insertChecklist).returning();
+    return result[0];
   }
 
   async updateChecklist(id: string, updates: Partial<InsertChecklist>): Promise<Checklist | undefined> {
-    const checklist = this.checklists.get(id);
-    if (!checklist) return undefined;
-    
-    const updated: Checklist = { ...checklist, ...updates };
-    this.checklists.set(id, updated);
-    return updated;
+    const result = await db
+      .update(checklists)
+      .set(updates)
+      .where(eq(checklists.id, id))
+      .returning();
+    return result[0];
   }
 
   async deleteChecklist(id: string): Promise<boolean> {
-    const deleted = this.checklists.delete(id);
-    
-    if (deleted) {
-      const itemsToDelete = Array.from(this.items.values())
-        .filter((item) => item.checklistId === id);
-      itemsToDelete.forEach((item) => this.items.delete(item.id));
-    }
-    
-    return deleted;
+    await db.delete(checklistItems).where(eq(checklistItems.checklistId, id));
+    const result = await db.delete(checklists).where(eq(checklists.id, id)).returning();
+    return result.length > 0;
   }
 
   async getItemsByChecklist(checklistId: string): Promise<ChecklistItem[]> {
-    return Array.from(this.items.values()).filter(
-      (item) => item.checklistId === checklistId
-    );
+    return await db.select().from(checklistItems).where(eq(checklistItems.checklistId, checklistId));
   }
 
   async getItemById(id: string): Promise<ChecklistItem | undefined> {
-    return this.items.get(id);
+    const result = await db.select().from(checklistItems).where(eq(checklistItems.id, id)).limit(1);
+    return result[0];
   }
 
   async createItem(insertItem: InsertChecklistItem): Promise<ChecklistItem> {
-    const id = randomUUID();
-    const item: ChecklistItem = {
+    const result = await db.insert(checklistItems).values({
       ...insertItem,
-      id,
       completed: insertItem.completed ?? false,
-      createdAt: new Date(),
-    };
-    this.items.set(id, item);
-    return item;
+    }).returning();
+    return result[0];
   }
 
   async updateItem(id: string, updates: Partial<Omit<InsertChecklistItem, 'checklistId'>>): Promise<ChecklistItem | undefined> {
-    const item = this.items.get(id);
-    if (!item) return undefined;
-    
-    const updated: ChecklistItem = { ...item, ...updates };
-    this.items.set(id, updated);
-    return updated;
+    const result = await db
+      .update(checklistItems)
+      .set(updates)
+      .where(eq(checklistItems.id, id))
+      .returning();
+    return result[0];
   }
 
   async deleteItem(id: string): Promise<boolean> {
-    return this.items.delete(id);
+    const result = await db.delete(checklistItems).where(eq(checklistItems.id, id)).returning();
+    return result.length > 0;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
