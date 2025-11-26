@@ -58,6 +58,8 @@ shared/
 - `checklistId`: Parent checklist ID
 - `text`: Item description
 - `completed`: Completion status (boolean)
+- `dueDate`: Optional due date (timestamp)
+- `priority`: Optional priority level (enum: "low", "medium", "high")
 - `createdAt`: Creation timestamp
 
 ## Trimble Connect Integration
@@ -132,7 +134,19 @@ npm run build
 4. The Checklists menu will appear in the left panel
 
 ## Recent Changes
-- **2025-11-26**: Complete implementation of checklist addon MVP
+- **2025-11-26 (Phase 2)**: Implemented due dates and priority levels
+  - Migrated from in-memory storage to PostgreSQL database with Drizzle ORM
+  - Extended checklist items schema with dueDate (timestamp) and priority (enum: low/medium/high)
+  - Added date picker and priority selector to CreateItemDialog
+  - Implemented color-coded badges for due dates and priorities in ChecklistItemRow
+  - Fixed React Hooks violation by creating ChecklistCardContainer wrapper
+  - Configured Neon serverless driver with WebSocket support for database connectivity
+  - Updated schema validation to handle Date objects from forms
+  - Added backend date normalization in storage layer
+  - Due date badges show overdue (red), today (orange), or future (gray) styling
+  - Priority badges show high (red), medium (yellow), or low (blue) styling
+  
+- **2025-11-26 (Phase 1)**: Complete implementation of checklist addon MVP
   - Created data schemas for checklists and items with Zod validation
   - Built all React components with Material Design following design guidelines
   - Integrated Trimble Connect Project Workspace API for extension framework
