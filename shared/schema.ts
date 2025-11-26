@@ -7,6 +7,8 @@ export const checklists = pgTable("checklists", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   title: text("title").notNull(),
   projectId: text("project_id").notNull(),
+  createdBy: text("created_by"),
+  createdByName: text("created_by_name"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -17,6 +19,8 @@ export const checklistItems = pgTable("checklist_items", {
   completed: boolean("completed").notNull().default(false),
   dueDate: timestamp("due_date"),
   priority: text("priority", { enum: ["low", "medium", "high"] }),
+  assignedTo: text("assigned_to"),
+  assignedToName: text("assigned_to_name"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
