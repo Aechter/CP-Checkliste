@@ -71,6 +71,7 @@
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
     "trimble-connect-project-workspace-api": "^0.1.5",
+    "trimble-connect-workspace-api": "^0.3.33",
     "tw-animate-css": "^1.2.5",
     "vaul": "^1.1.2",
     "wouter": "^3.3.5",

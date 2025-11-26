@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import * as Extensions from "trimble-connect-project-workspace-api";
+import * as WorkspaceAPI from "trimble-connect-workspace-api";
 import { apiRequest } from "@/lib/queryClient";
 
 interface TrimbleUser {
@@ -19,6 +19,8 @@ export interface TeamMember {
   lastSynced: Date | null;
 }
 
+type ViewContext = "project_workspace" | "model_view" | "standalone";
+
 interface TrimbleConnectContextValue {
   api: any | null;
   project: any | null;
@@ -27,7 +29,12 @@ interface TrimbleConnectContextValue {
   teamMembers: TeamMember[];
   isLoading: boolean;
   error: Error | null;
+  viewContext: ViewContext;
+  selectedObjects: string[];
   refreshTeamMembers: () => Promise<void>;
+  highlightObjects: (objectIds: string[]) => Promise<void>;
+  selectObjects: (objectIds: string[]) => Promise<void>;
+  getSnapshot: () => Promise<string | null>;
 }
 
 const TrimbleConnectContext = createContext<TrimbleConnectContextValue>({
@@ -38,7 +45,12 @@ const TrimbleConnectContext = createContext<TrimbleConnectContextValue>({
   teamMembers: [],
   isLoading: true,
   error: null,
+  viewContext: "standalone",
+  selectedObjects: [],
   refreshTeamMembers: async () => {},
+  highlightObjects: async () => {},
+  selectObjects: async () => {},
+  getSnapshot: async () => null,
 });
 
 export function useTrimbleConnect() {
@@ -61,6 +73,8 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [viewContext, setViewContext] = useState<ViewContext>("standalone");
+  const [selectedObjects, setSelectedObjects] = useState<string[]>([]);
 
   const refreshTeamMembers = async () => {
     if (!project?.id) return;
@@ -99,14 +113,46 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
     }
   };
 
+  const highlightObjects = async (objectIds: string[]) => {
+    if (!api?.viewer) return;
+    try {
+      await api.viewer.setSelection({ objects: objectIds });
+    } catch (err) {
+      console.error("Failed to highlight objects:", err);
+    }
+  };
+
+  const selectObjects = async (objectIds: string[]) => {
+    if (!api?.viewer) return;
+    try {
+      await api.viewer.setSelection({ objects: objectIds });
+      if (objectIds.length > 0) {
+        await api.viewer.setCamera(objectIds, { fitToView: true });
+      }
+    } catch (err) {
+      console.error("Failed to select objects:", err);
+    }
+  };
+
+  const getSnapshot = async (): Promise<string | null> => {
+    if (!api?.viewer) return null;
+    try {
+      return await api.viewer.getSnapshot();
+    } catch (err) {
+      console.error("Failed to get snapshot:", err);
+      return null;
+    }
+  };
+
   useEffect(() => {
     async function initializeExtension() {
       try {
         let currentToken: string | null = null;
+        let detectedContext: ViewContext = "standalone";
 
-        const extensionAPI = await Extensions.connect(
+        const extensionAPI = await WorkspaceAPI.connect(
           window.parent,
-          (event, args) => {
+          (event: string, args: any) => {
             switch (event) {
               case "extension.command":
                 console.log("Command executed:", args.data);
@@ -120,6 +166,12 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
               case "extension.userSettingsChanged":
                 console.log("User settings changed");
                 break;
+              case "viewer.selectionChanged":
+                console.log("Selection changed:", args);
+                if (args?.data?.objects) {
+                  setSelectedObjects(args.data.objects);
+                }
+                break;
               default:
                 break;
             }
@@ -128,6 +180,16 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
         );
 
         setApi(extensionAPI);
+
+        // Detect context based on available APIs
+        if (extensionAPI.viewer) {
+          detectedContext = "model_view";
+          console.log("Running in Model View context");
+        } else if (extensionAPI.project) {
+          detectedContext = "project_workspace";
+          console.log("Running in Project Workspace context");
+        }
+        setViewContext(detectedContext);
 
         const mainMenu = {
           title: "CP-Checklisten",
@@ -150,6 +212,7 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
         extensionAPI.ui.setMenu(mainMenu);
         extensionAPI.ui.setActiveMenuItem("view_all_checklists");
 
+        // Get current project - works in both contexts
         const currentProject = await extensionAPI.project.getCurrentProject();
         setProject(currentProject);
 
@@ -171,10 +234,14 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
           const permissionResult = await extensionAPI.extension.getPermission("accesstoken");
           if (permissionResult === "granted" && currentToken) {
             await fetchUserInfo(currentToken);
+            // Sync team members from Trimble
+            if (currentProject?.id) {
+              await syncTeamMembersFromTrimble(currentToken, currentProject.id);
+            }
           }
         } catch (permErr) {
-          console.log("Permission request not available (standalone mode):", permErr);
-          // Running in standalone/demo mode - create demo user
+          console.log("Permission request not available:", permErr);
+          // Create demo user if permission not available
           setUser({
             id: "demo-user",
             email: "demo@example.com",
@@ -202,6 +269,7 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
           { id: "demo-user-2", projectId: "demo-project", displayName: "Max Mustermann", email: "max@example.com", role: "member", lastSynced: null },
           { id: "demo-user-3", projectId: "demo-project", displayName: "Anna Schmidt", email: "anna@example.com", role: "member", lastSynced: null },
         ]);
+        setViewContext("standalone");
         setError(null);
         setIsLoading(false);
       }
@@ -233,7 +301,23 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
   }, []);
 
   return (
-    <TrimbleConnectContext.Provider value={{ api, project, user, accessToken, teamMembers, isLoading, error, refreshTeamMembers }}>
+    <TrimbleConnectContext.Provider 
+      value={{ 
+        api, 
+        project, 
+        user, 
+        accessToken, 
+        teamMembers, 
+        isLoading, 
+        error, 
+        viewContext,
+        selectedObjects,
+        refreshTeamMembers,
+        highlightObjects,
+        selectObjects,
+        getSnapshot,
+      }}
+    >
       {children}
     </TrimbleConnectContext.Provider>
   );

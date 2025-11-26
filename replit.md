@@ -1,7 +1,7 @@
 # CP-Checklisten - Trimble Connect Addon
 
 ## Project Overview
-A German-language web extension called "CP-Checklisten" (Christmann + Pfeifer Checklists) for Trimble Connect that enables users to create and manage checklists within their project workspace. This addon integrates seamlessly with Trimble Connect's extension framework, providing a productivity tool for construction and engineering projects.
+A German-language web extension called "CP-Checklisten" (Christmann + Pfeifer Checklists) for Trimble Connect that enables users to create and manage checklists within their project workspace AND model view (3D viewer). This addon integrates seamlessly with Trimble Connect's extension framework, providing a productivity tool for construction and engineering projects.
 
 ## Architecture
 
@@ -9,7 +9,7 @@ A German-language web extension called "CP-Checklisten" (Christmann + Pfeifer Ch
 - **Frontend**: React with TypeScript, Tailwind CSS, Shadcn UI
 - **Backend**: Express.js with PostgreSQL database (Neon serverless)
 - **ORM**: Drizzle ORM with drizzle-zod for validation
-- **Integration**: Trimble Connect Project Workspace API
+- **Integration**: Trimble Connect Workspace API (supports both Project Workspace and Model View)
 - **State Management**: TanStack Query (React Query v5)
 - **Form Handling**: React Hook Form with Zod validation
 - **Language**: German (all UI labels and messages)
@@ -230,6 +230,18 @@ npm run db:push
 ```
 
 ## Recent Changes
+
+### 2025-11-26 (Phase 6): Model View Support
+- Updated to use unified `trimble-connect-workspace-api` package for both contexts
+- Added manifest.json locations for both `project_workspace` and `model` view types
+- Extended TrimbleConnectContext with viewer-specific methods:
+  - `viewContext`: Detects if running in project workspace, model view, or standalone
+  - `selectedObjects`: Tracks objects selected in 3D viewer
+  - `highlightObjects()`: Highlight objects in 3D viewer
+  - `selectObjects()`: Select objects and zoom to them in 3D viewer
+  - `getSnapshot()`: Capture current 3D view as image
+- Added CORS-enabled Express route for manifest.json serving
+- Extension now works in both Trimble Connect project workspace and 3D model viewer
 
 ### 2025-11-26 (Phase 5): Multi-User Collaboration
 - Added itemComments and teamMembers database tables
