@@ -5,12 +5,18 @@ import {
   type InsertChecklist,
   type ChecklistItem,
   type InsertChecklistItem,
+  type Template,
+  type InsertTemplate,
+  type TemplateItem,
+  type InsertTemplateItem,
   users,
   checklists,
   checklistItems,
+  checklistTemplates,
+  templateItems,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -28,6 +34,23 @@ export interface IStorage {
   createItem(item: InsertChecklistItem): Promise<ChecklistItem>;
   updateItem(id: string, updates: Partial<Omit<InsertChecklistItem, 'checklistId'>>): Promise<ChecklistItem | undefined>;
   deleteItem(id: string): Promise<boolean>;
+
+  // Template methods
+  getAllTemplates(): Promise<Template[]>;
+  getTemplateById(id: string): Promise<Template | undefined>;
+  createTemplate(template: InsertTemplate): Promise<Template>;
+  updateTemplate(id: string, updates: Partial<InsertTemplate>): Promise<Template | undefined>;
+  deleteTemplate(id: string): Promise<boolean>;
+
+  getItemsByTemplate(templateId: string): Promise<TemplateItem[]>;
+  createTemplateItem(item: InsertTemplateItem): Promise<TemplateItem>;
+  updateTemplateItem(id: string, updates: Partial<Omit<InsertTemplateItem, 'templateId'>>): Promise<TemplateItem | undefined>;
+  deleteTemplateItem(id: string): Promise<boolean>;
+
+  // Create checklist from template
+  createChecklistFromTemplate(templateId: string, projectId: string): Promise<Checklist>;
+  // Create template from checklist
+  createTemplateFromChecklist(checklistId: string, title: string, description?: string): Promise<Template>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -110,6 +133,110 @@ export class DatabaseStorage implements IStorage {
   async deleteItem(id: string): Promise<boolean> {
     const result = await db.delete(checklistItems).where(eq(checklistItems.id, id)).returning();
     return result.length > 0;
+  }
+
+  // Template methods
+  async getAllTemplates(): Promise<Template[]> {
+    return await db.select().from(checklistTemplates);
+  }
+
+  async getTemplateById(id: string): Promise<Template | undefined> {
+    const result = await db.select().from(checklistTemplates).where(eq(checklistTemplates.id, id)).limit(1);
+    return result[0];
+  }
+
+  async createTemplate(insertTemplate: InsertTemplate): Promise<Template> {
+    const result = await db.insert(checklistTemplates).values(insertTemplate).returning();
+    return result[0];
+  }
+
+  async updateTemplate(id: string, updates: Partial<InsertTemplate>): Promise<Template | undefined> {
+    const result = await db
+      .update(checklistTemplates)
+      .set(updates)
+      .where(eq(checklistTemplates.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteTemplate(id: string): Promise<boolean> {
+    await db.delete(templateItems).where(eq(templateItems.templateId, id));
+    const result = await db.delete(checklistTemplates).where(eq(checklistTemplates.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async getItemsByTemplate(templateId: string): Promise<TemplateItem[]> {
+    return await db.select().from(templateItems).where(eq(templateItems.templateId, templateId));
+  }
+
+  async createTemplateItem(insertItem: InsertTemplateItem): Promise<TemplateItem> {
+    const result = await db.insert(templateItems).values(insertItem).returning();
+    return result[0];
+  }
+
+  async updateTemplateItem(id: string, updates: Partial<Omit<InsertTemplateItem, 'templateId'>>): Promise<TemplateItem | undefined> {
+    const result = await db
+      .update(templateItems)
+      .set(updates)
+      .where(eq(templateItems.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteTemplateItem(id: string): Promise<boolean> {
+    const result = await db.delete(templateItems).where(eq(templateItems.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async createChecklistFromTemplate(templateId: string, projectId: string): Promise<Checklist> {
+    const template = await this.getTemplateById(templateId);
+    if (!template) {
+      throw new Error("Template not found");
+    }
+
+    const checklist = await this.createChecklist({
+      title: template.title,
+      projectId,
+    });
+
+    const templateItemsList = await this.getItemsByTemplate(templateId);
+    
+    for (const templateItem of templateItemsList) {
+      await this.createItem({
+        checklistId: checklist.id,
+        text: templateItem.text,
+        priority: templateItem.priority,
+        completed: false,
+      });
+    }
+
+    return checklist;
+  }
+
+  async createTemplateFromChecklist(checklistId: string, title: string, description?: string): Promise<Template> {
+    const checklist = await this.getChecklistById(checklistId);
+    if (!checklist) {
+      throw new Error("Checklist not found");
+    }
+
+    const template = await this.createTemplate({
+      title,
+      description: description || null,
+    });
+
+    const items = await this.getItemsByChecklist(checklistId);
+    
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      await this.createTemplateItem({
+        templateId: template.id,
+        text: item.text,
+        priority: item.priority,
+        sortOrder: String(i),
+      });
+    }
+
+    return template;
   }
 }
 

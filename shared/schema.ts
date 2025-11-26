@@ -20,6 +20,23 @@ export const checklistItems = pgTable("checklist_items", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// Templates - reusable checklist templates
+export const checklistTemplates = pgTable("checklist_templates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: text("title").notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const templateItems = pgTable("template_items", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  templateId: varchar("template_id").notNull(),
+  text: text("text").notNull(),
+  priority: text("priority", { enum: ["low", "medium", "high"] }),
+  sortOrder: varchar("sort_order").notNull().default("0"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const insertChecklistSchema = createInsertSchema(checklists).omit({
   id: true,
   createdAt: true,
@@ -32,10 +49,24 @@ export const insertChecklistItemSchema = createInsertSchema(checklistItems).omit
   dueDate: z.union([z.string(), z.date()]).optional().transform(val => val ? new Date(val) : undefined),
 });
 
+export const insertTemplateSchema = createInsertSchema(checklistTemplates).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTemplateItemSchema = createInsertSchema(templateItems).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type InsertChecklist = z.infer<typeof insertChecklistSchema>;
 export type Checklist = typeof checklists.$inferSelect;
 export type InsertChecklistItem = z.infer<typeof insertChecklistItemSchema>;
 export type ChecklistItem = typeof checklistItems.$inferSelect;
+export type InsertTemplate = z.infer<typeof insertTemplateSchema>;
+export type Template = typeof checklistTemplates.$inferSelect;
+export type InsertTemplateItem = z.infer<typeof insertTemplateItemSchema>;
+export type TemplateItem = typeof templateItems.$inferSelect;
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
