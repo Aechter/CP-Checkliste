@@ -96,7 +96,7 @@ export function ChecklistCard({
             </div>
           ) : (
             <p className="text-sm text-muted-foreground py-4 text-center">
-              No items yet. Add your first item to get started.
+              Noch keine Aufgaben. Fügen Sie Ihre erste Aufgabe hinzu.
             </p>
           )}
           <Button
@@ -106,7 +106,7 @@ export function ChecklistCard({
             data-testid={`button-add-item-${checklist.id}`}
           >
             <Plus className="w-4 h-4 mr-2" />
-            Add Item
+            Aufgabe hinzufügen
           </Button>
         </CardContent>
       )}

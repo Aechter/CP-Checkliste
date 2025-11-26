@@ -11,13 +11,13 @@ export function EmptyState({ onCreateChecklist }: EmptyStateProps) {
       <div className="rounded-lg bg-muted/30 p-6 mb-6">
         <ClipboardList className="w-16 h-16 text-muted-foreground" />
       </div>
-      <h3 className="text-lg font-medium text-foreground mb-2">No checklists yet</h3>
+      <h3 className="text-lg font-medium text-foreground mb-2">Noch keine Checklisten</h3>
       <p className="text-sm text-muted-foreground mb-6 text-center max-w-md">
-        Create your first checklist to start organizing and tracking tasks for your project.
+        Erstellen Sie Ihre erste Checkliste, um Aufgaben für Ihr Projekt zu organisieren und zu verfolgen.
       </p>
       <Button onClick={onCreateChecklist} data-testid="button-create-first">
         <Plus className="w-4 h-4 mr-2" />
-        Create Checklist
+        Checkliste erstellen
       </Button>
     </div>
   );

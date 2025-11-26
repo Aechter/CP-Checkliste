@@ -1,8 +1,8 @@
 {
   "icon": "https://api.iconify.design/lucide:clipboard-list.svg?color=%232563eb",
-  "title": "Checklists",
+  "title": "CP-Checklisten",
   "url": "https://YOUR_REPLIT_URL.replit.dev/",
-  "description": "Manage project checklists within Trimble Connect workspace. Create, organize, and track checklist items for your construction and engineering projects.",
+  "description": "Verwalten Sie Projekt-Checklisten innerhalb des Trimble Connect Arbeitsbereichs. Erstellen, organisieren und verfolgen Sie Checklisten-Aufgaben für Ihre Bau- und Ingenieurprojekte.",
   "configCommand": "configure_extension",
   "enabled": true
 }

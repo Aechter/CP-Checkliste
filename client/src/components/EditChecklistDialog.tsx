@@ -23,7 +23,7 @@ import type { Checklist } from "@shared/schema";
 import { useEffect } from "react";
 
 const editChecklistFormSchema = z.object({
-  title: z.string().min(1, "Title is required").max(200, "Title is too long"),
+  title: z.string().min(1, "Titel ist erforderlich").max(200, "Titel ist zu lang"),
 });
 
 type EditChecklistFormValues = z.infer<typeof editChecklistFormSchema>;
@@ -66,9 +66,9 @@ export function EditChecklistDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg" data-testid="dialog-edit-checklist">
         <DialogHeader>
-          <DialogTitle>Edit Checklist</DialogTitle>
+          <DialogTitle>Checkliste bearbeiten</DialogTitle>
           <DialogDescription>
-            Update the title of your checklist.
+            Aktualisieren Sie den Titel Ihrer Checkliste.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -78,10 +78,10 @@ export function EditChecklistDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Checklist Title</FormLabel>
+                  <FormLabel>Titel der Checkliste</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="e.g., Pre-construction Tasks"
+                      placeholder="z.B. Bauvorbereitende Maßnahmen"
                       {...field}
                       data-testid="input-edit-title"
                     />
@@ -98,10 +98,10 @@ export function EditChecklistDialog({
                 disabled={isPending}
                 data-testid="button-cancel-edit"
               >
-                Cancel
+                Abbrechen
               </Button>
               <Button type="submit" disabled={isPending} data-testid="button-save">
-                {isPending ? "Saving..." : "Save Changes"}
+                {isPending ? "Wird gespeichert..." : "Änderungen speichern"}
               </Button>
             </DialogFooter>
           </form>

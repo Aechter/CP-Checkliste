@@ -2,6 +2,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format } from "date-fns";
+import { de } from "date-fns/locale";
 import { CalendarIcon } from "lucide-react";
 import {
   Dialog,
@@ -37,7 +38,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const createItemFormSchema = z.object({
-  text: z.string().min(1, "Item text is required").max(500, "Text is too long"),
+  text: z.string().min(1, "Beschreibung ist erforderlich").max(500, "Text ist zu lang"),
   dueDate: z.date().optional(),
   priority: z.enum(["low", "medium", "high"]).optional(),
 });
@@ -79,9 +80,9 @@ export function CreateItemDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg" data-testid="dialog-create-item">
         <DialogHeader>
-          <DialogTitle>Add Checklist Item</DialogTitle>
+          <DialogTitle>Aufgabe hinzufügen</DialogTitle>
           <DialogDescription>
-            Add a new item to this checklist.
+            Fügen Sie eine neue Aufgabe zu dieser Checkliste hinzu.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -91,10 +92,10 @@ export function CreateItemDialog({
               name="text"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Item Description</FormLabel>
+                  <FormLabel>Beschreibung</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="e.g., Review building permits"
+                      placeholder="z.B. Baugenehmigungen prüfen"
                       {...field}
                       data-testid="input-item-text"
                     />
@@ -109,7 +110,7 @@ export function CreateItemDialog({
                 name="dueDate"
                 render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel>Due Date (Optional)</FormLabel>
+                    <FormLabel>Fälligkeitsdatum (Optional)</FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
                         <FormControl>
@@ -122,9 +123,9 @@ export function CreateItemDialog({
                             data-testid="button-due-date"
                           >
                             {field.value ? (
-                              format(field.value, "PPP")
+                              format(field.value, "d. MMM yyyy", { locale: de })
                             ) : (
-                              <span>Pick a date</span>
+                              <span>Datum wählen</span>
                             )}
                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                           </Button>
@@ -138,6 +139,7 @@ export function CreateItemDialog({
                           disabled={(date) =>
                             date < new Date(new Date().setHours(0, 0, 0, 0))
                           }
+                          locale={de}
                           initialFocus
                           data-testid="calendar-due-date"
                         />
@@ -152,17 +154,17 @@ export function CreateItemDialog({
                 name="priority"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Priority (Optional)</FormLabel>
+                    <FormLabel>Priorität (Optional)</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-priority">
-                          <SelectValue placeholder="Select priority" />
+                          <SelectValue placeholder="Priorität wählen" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="low">Low</SelectItem>
-                        <SelectItem value="medium">Medium</SelectItem>
-                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="low">Niedrig</SelectItem>
+                        <SelectItem value="medium">Mittel</SelectItem>
+                        <SelectItem value="high">Hoch</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -181,10 +183,10 @@ export function CreateItemDialog({
                 disabled={isPending}
                 data-testid="button-cancel-item"
               >
-                Cancel
+                Abbrechen
               </Button>
               <Button type="submit" disabled={isPending} data-testid="button-add">
-                {isPending ? "Adding..." : "Add Item"}
+                {isPending ? "Wird hinzugefügt..." : "Aufgabe hinzufügen"}
               </Button>
             </DialogFooter>
           </form>

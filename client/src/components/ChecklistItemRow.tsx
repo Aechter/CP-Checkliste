@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Trash2, Pencil, Calendar } from "lucide-react";
 import { format, isPast, isToday } from "date-fns";
+import { de } from "date-fns/locale";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,12 @@ interface ChecklistItemRowProps {
   onDelete: (itemId: string) => void;
   onEdit?: (item: ChecklistItem) => void;
 }
+
+const priorityLabels: Record<string, string> = {
+  low: "Niedrig",
+  medium: "Mittel",
+  high: "Hoch",
+};
 
 export function ChecklistItemRow({ item, onToggle, onDelete, onEdit }: ChecklistItemRowProps) {
   const [isHovered, setIsHovered] = useState(false);
@@ -73,16 +80,16 @@ export function ChecklistItemRow({ item, onToggle, onDelete, onEdit }: Checklist
                 data-testid={`badge-due-date-${item.id}`}
               >
                 <Calendar className="w-3 h-3 mr-1" />
-                {format(new Date(item.dueDate), "MMM d, yyyy")}
+                {format(new Date(item.dueDate), "d. MMM yyyy", { locale: de })}
               </Badge>
             )}
             {item.priority && (
               <Badge
                 variant="outline"
-                className={`text-xs capitalize ${getPriorityColor(item.priority)}`}
+                className={`text-xs ${getPriorityColor(item.priority)}`}
                 data-testid={`badge-priority-${item.id}`}
               >
-                {item.priority}
+                {priorityLabels[item.priority] || item.priority}
               </Badge>
             )}
           </div>

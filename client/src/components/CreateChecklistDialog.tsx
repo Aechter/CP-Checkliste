@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 const createChecklistFormSchema = z.object({
-  title: z.string().min(1, "Title is required").max(200, "Title is too long"),
+  title: z.string().min(1, "Titel ist erforderlich").max(200, "Titel ist zu lang"),
 });
 
 type CreateChecklistFormValues = z.infer<typeof createChecklistFormSchema>;
@@ -55,9 +55,9 @@ export function CreateChecklistDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg" data-testid="dialog-create-checklist">
         <DialogHeader>
-          <DialogTitle>Create Checklist</DialogTitle>
+          <DialogTitle>Neue Checkliste erstellen</DialogTitle>
           <DialogDescription>
-            Create a new checklist to organize tasks for your project.
+            Erstellen Sie eine neue Checkliste, um Aufgaben für Ihr Projekt zu organisieren.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -67,10 +67,10 @@ export function CreateChecklistDialog({
               name="title"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Checklist Title</FormLabel>
+                  <FormLabel>Titel der Checkliste</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="e.g., Pre-construction Tasks"
+                      placeholder="z.B. Bauvorbereitende Maßnahmen"
                       {...field}
                       data-testid="input-checklist-title"
                     />
@@ -90,10 +90,10 @@ export function CreateChecklistDialog({
                 disabled={isPending}
                 data-testid="button-cancel"
               >
-                Cancel
+                Abbrechen
               </Button>
               <Button type="submit" disabled={isPending} data-testid="button-create">
-                {isPending ? "Creating..." : "Create Checklist"}
+                {isPending ? "Wird erstellt..." : "Checkliste erstellen"}
               </Button>
             </DialogFooter>
           </form>

@@ -47,15 +47,15 @@ export default function ChecklistsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/checklists", projectId] });
       toast({
-        title: "Checklist created",
-        description: "Your checklist has been created successfully.",
+        title: "Checkliste erstellt",
+        description: "Ihre Checkliste wurde erfolgreich erstellt.",
       });
       setIsCreateOpen(false);
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Failed to create checklist. Please try again.",
+        title: "Fehler",
+        description: "Checkliste konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
         variant: "destructive",
       });
     },
@@ -69,15 +69,15 @@ export default function ChecklistsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/checklists", projectId] });
       toast({
-        title: "Checklist updated",
-        description: "Your checklist has been updated successfully.",
+        title: "Checkliste aktualisiert",
+        description: "Ihre Checkliste wurde erfolgreich aktualisiert.",
       });
       setIsEditOpen(false);
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Failed to update checklist. Please try again.",
+        title: "Fehler",
+        description: "Checkliste konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
         variant: "destructive",
       });
     },
@@ -90,14 +90,14 @@ export default function ChecklistsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/checklists", projectId] });
       toast({
-        title: "Checklist deleted",
-        description: "Your checklist has been deleted successfully.",
+        title: "Checkliste gelöscht",
+        description: "Ihre Checkliste wurde erfolgreich gelöscht.",
       });
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Failed to delete checklist. Please try again.",
+        title: "Fehler",
+        description: "Checkliste konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
         variant: "destructive",
       });
     },
@@ -111,15 +111,15 @@ export default function ChecklistsPage() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/checklists", variables.checklistId, "items"] });
       toast({
-        title: "Item added",
-        description: "Your checklist item has been added successfully.",
+        title: "Aufgabe hinzugefügt",
+        description: "Ihre Aufgabe wurde erfolgreich hinzugefügt.",
       });
       setIsAddItemOpen(false);
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Failed to add item. Please try again.",
+        title: "Fehler",
+        description: "Aufgabe konnte nicht hinzugefügt werden. Bitte versuchen Sie es erneut.",
         variant: "destructive",
       });
     },
@@ -135,8 +135,8 @@ export default function ChecklistsPage() {
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Failed to update item. Please try again.",
+        title: "Fehler",
+        description: "Aufgabe konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
         variant: "destructive",
       });
     },
@@ -149,14 +149,14 @@ export default function ChecklistsPage() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/checklists", variables.checklistId, "items"] });
       toast({
-        title: "Item deleted",
-        description: "Your checklist item has been deleted successfully.",
+        title: "Aufgabe gelöscht",
+        description: "Ihre Aufgabe wurde erfolgreich gelöscht.",
       });
     },
     onError: () => {
       toast({
-        title: "Error",
-        description: "Failed to delete item. Please try again.",
+        title: "Fehler",
+        description: "Aufgabe konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
         variant: "destructive",
       });
     },
@@ -171,7 +171,7 @@ export default function ChecklistsPage() {
   };
 
   const handleDeleteChecklist = (id: string) => {
-    if (confirm("Are you sure you want to delete this checklist? All items will be deleted.")) {
+    if (confirm("Sind Sie sicher, dass Sie diese Checkliste löschen möchten? Alle Aufgaben werden gelöscht.")) {
       deleteChecklistMutation.mutate(id);
     }
   };
@@ -196,7 +196,7 @@ export default function ChecklistsPage() {
         <header className="h-16 border-b flex items-center justify-between px-6">
           <div className="flex items-center gap-4">
             <img src={cpLogo} alt="Christmann + Pfeifer" className="h-10 object-contain" data-testid="img-logo" />
-            <h1 className="text-xl font-semibold text-foreground">Checklists</h1>
+            <h1 className="text-xl font-semibold text-foreground">CP-Checklisten</h1>
           </div>
         </header>
         <main className="p-6 max-w-5xl mx-auto">
@@ -211,11 +211,11 @@ export default function ChecklistsPage() {
       <header className="h-16 border-b flex items-center justify-between px-6" data-testid="header">
         <div className="flex items-center gap-4">
           <img src={cpLogo} alt="Christmann + Pfeifer" className="h-10 object-contain" data-testid="img-logo" />
-          <h1 className="text-xl font-semibold text-foreground">Checklists</h1>
+          <h1 className="text-xl font-semibold text-foreground">CP-Checklisten</h1>
         </div>
         <Button onClick={() => setIsCreateOpen(true)} data-testid="button-create-checklist">
           <Plus className="w-4 h-4 mr-2" />
-          Create Checklist
+          Neue Checkliste
         </Button>
       </header>
 
