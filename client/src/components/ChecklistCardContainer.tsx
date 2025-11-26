@@ -10,6 +10,7 @@ interface ChecklistCardContainerProps {
   onToggleItem: (itemId: string, completed: boolean, checklistId: string) => void;
   onDeleteItem: (itemId: string, checklistId: string) => void;
   onEditItem?: (item: ChecklistItem) => void;
+  onSaveAsTemplate?: (checklist: Checklist) => void;
 }
 
 export function ChecklistCardContainer({
@@ -20,6 +21,7 @@ export function ChecklistCardContainer({
   onToggleItem,
   onDeleteItem,
   onEditItem,
+  onSaveAsTemplate,
 }: ChecklistCardContainerProps) {
   const { data: items = [], isLoading } = useQuery<ChecklistItem[]>({
     queryKey: ["/api/checklists", checklist.id, "items"],
@@ -45,6 +47,7 @@ export function ChecklistCardContainer({
         onToggleItem={(itemId, completed) => onToggleItem(itemId, completed, checklist.id)}
         onDeleteItem={(itemId) => onDeleteItem(itemId, checklist.id)}
         onEditItem={onEditItem}
+        onSaveAsTemplate={onSaveAsTemplate}
       />
     );
   }
@@ -59,6 +62,7 @@ export function ChecklistCardContainer({
       onToggleItem={(itemId, completed) => onToggleItem(itemId, completed, checklist.id)}
       onDeleteItem={(itemId) => onDeleteItem(itemId, checklist.id)}
       onEditItem={onEditItem}
+      onSaveAsTemplate={onSaveAsTemplate}
     />
   );
 }

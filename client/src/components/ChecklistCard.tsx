@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Trash2, Pencil, Plus } from "lucide-react";
+import { ChevronDown, ChevronUp, Trash2, Pencil, Plus, FileText } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ interface ChecklistCardProps {
   onToggleItem: (itemId: string, completed: boolean) => void;
   onDeleteItem: (itemId: string) => void;
   onEditItem?: (item: ChecklistItem) => void;
+  onSaveAsTemplate?: (checklist: Checklist) => void;
 }
 
 export function ChecklistCard({
@@ -27,6 +28,7 @@ export function ChecklistCard({
   onToggleItem,
   onDeleteItem,
   onEditItem,
+  onSaveAsTemplate,
 }: ChecklistCardProps) {
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -46,6 +48,18 @@ export function ChecklistCard({
           </Badge>
         </div>
         <div className="flex gap-1 shrink-0">
+          {onSaveAsTemplate && items.length > 0 && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => onSaveAsTemplate(checklist)}
+              data-testid={`button-save-as-template-${checklist.id}`}
+              className="h-8 w-8"
+              title="Als Vorlage speichern"
+            >
+              <FileText className="w-4 h-4" />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"
