@@ -12,6 +12,7 @@ import { useTrimbleConnect } from "@/contexts/TrimbleConnectContext";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Checklist, ChecklistItem } from "@shared/schema";
+import cpLogo from "@assets/CP Logo_1764139654703.jpg";
 
 export default function ChecklistsPage() {
   const { project, isLoading: trimbleLoading } = useTrimbleConnect();
@@ -192,8 +193,11 @@ export default function ChecklistsPage() {
   if (isLoading) {
     return (
       <div className="h-screen bg-background">
-        <header className="h-14 border-b flex items-center justify-between px-6">
-          <h1 className="text-2xl font-semibold text-foreground">Checklists</h1>
+        <header className="h-16 border-b flex items-center justify-between px-6">
+          <div className="flex items-center gap-4">
+            <img src={cpLogo} alt="Christmann + Pfeifer" className="h-10 object-contain" data-testid="img-logo" />
+            <h1 className="text-xl font-semibold text-foreground">Checklists</h1>
+          </div>
         </header>
         <main className="p-6 max-w-5xl mx-auto">
           <LoadingState />
@@ -204,8 +208,11 @@ export default function ChecklistsPage() {
 
   return (
     <div className="h-screen bg-background">
-      <header className="h-14 border-b flex items-center justify-between px-6" data-testid="header">
-        <h1 className="text-2xl font-semibold text-foreground">Checklists</h1>
+      <header className="h-16 border-b flex items-center justify-between px-6" data-testid="header">
+        <div className="flex items-center gap-4">
+          <img src={cpLogo} alt="Christmann + Pfeifer" className="h-10 object-contain" data-testid="img-logo" />
+          <h1 className="text-xl font-semibold text-foreground">Checklists</h1>
+        </div>
         <Button onClick={() => setIsCreateOpen(true)} data-testid="button-create-checklist">
           <Plus className="w-4 h-4 mr-2" />
           Create Checklist
