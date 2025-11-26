@@ -15,6 +15,8 @@ export const checklistItems = pgTable("checklist_items", {
   checklistId: varchar("checklist_id").notNull(),
   text: text("text").notNull(),
   completed: boolean("completed").notNull().default(false),
+  dueDate: timestamp("due_date"),
+  priority: text("priority", { enum: ["low", "medium", "high"] }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -26,6 +28,8 @@ export const insertChecklistSchema = createInsertSchema(checklists).omit({
 export const insertChecklistItemSchema = createInsertSchema(checklistItems).omit({
   id: true,
   createdAt: true,
+}).extend({
+  dueDate: z.union([z.string(), z.date()]).optional().transform(val => val ? new Date(val) : undefined),
 });
 
 export type InsertChecklist = z.infer<typeof insertChecklistSchema>;

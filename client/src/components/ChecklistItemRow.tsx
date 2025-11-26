@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Trash2, Pencil } from "lucide-react";
+import { Trash2, Pencil, Calendar } from "lucide-react";
+import { format, isPast, isToday } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import type { ChecklistItem } from "@shared/schema";
 
 interface ChecklistItemRowProps {
@@ -13,6 +15,32 @@ interface ChecklistItemRowProps {
 
 export function ChecklistItemRow({ item, onToggle, onDelete, onEdit }: ChecklistItemRowProps) {
   const [isHovered, setIsHovered] = useState(false);
+
+  const getPriorityColor = (priority: string | null) => {
+    if (!priority) return "";
+    switch (priority) {
+      case "high":
+        return "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20";
+      case "medium":
+        return "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-500/20";
+      case "low":
+        return "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20";
+      default:
+        return "";
+    }
+  };
+
+  const getDueDateColor = (dueDate: Date | null) => {
+    if (!dueDate || item.completed) return "";
+    const date = new Date(dueDate);
+    if (isPast(date) && !isToday(date)) {
+      return "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20";
+    }
+    if (isToday(date)) {
+      return "bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20";
+    }
+    return "bg-muted text-muted-foreground border-border";
+  };
 
   return (
     <div
@@ -27,14 +55,39 @@ export function ChecklistItemRow({ item, onToggle, onDelete, onEdit }: Checklist
         className="w-5 h-5"
         data-testid={`checkbox-item-${item.id}`}
       />
-      <span
-        className={`flex-1 text-sm ${
-          item.completed ? "line-through text-muted-foreground" : "text-foreground"
-        }`}
-        data-testid={`text-item-${item.id}`}
-      >
-        {item.text}
-      </span>
+      <div className="flex-1 flex flex-col gap-2">
+        <span
+          className={`text-sm ${
+            item.completed ? "line-through text-muted-foreground" : "text-foreground"
+          }`}
+          data-testid={`text-item-${item.id}`}
+        >
+          {item.text}
+        </span>
+        {(item.dueDate || item.priority) && (
+          <div className="flex gap-2">
+            {item.dueDate && (
+              <Badge
+                variant="outline"
+                className={`text-xs ${getDueDateColor(item.dueDate)}`}
+                data-testid={`badge-due-date-${item.id}`}
+              >
+                <Calendar className="w-3 h-3 mr-1" />
+                {format(new Date(item.dueDate), "MMM d, yyyy")}
+              </Badge>
+            )}
+            {item.priority && (
+              <Badge
+                variant="outline"
+                className={`text-xs capitalize ${getPriorityColor(item.priority)}`}
+                data-testid={`badge-priority-${item.id}`}
+              >
+                {item.priority}
+              </Badge>
+            )}
+          </div>
+        )}
+      </div>
       <div className={`flex gap-1 transition-opacity ${isHovered ? "opacity-100" : "opacity-0"}`}>
         {onEdit && (
           <Button

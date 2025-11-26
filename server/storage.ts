@@ -88,14 +88,20 @@ export class DatabaseStorage implements IStorage {
     const result = await db.insert(checklistItems).values({
       ...insertItem,
       completed: insertItem.completed ?? false,
+      dueDate: insertItem.dueDate ? new Date(insertItem.dueDate) : undefined,
     }).returning();
     return result[0];
   }
 
   async updateItem(id: string, updates: Partial<Omit<InsertChecklistItem, 'checklistId'>>): Promise<ChecklistItem | undefined> {
+    const normalizedUpdates = {
+      ...updates,
+      ...(updates.dueDate !== undefined && { dueDate: updates.dueDate ? new Date(updates.dueDate) : null }),
+    };
+    
     const result = await db
       .update(checklistItems)
-      .set(updates)
+      .set(normalizedUpdates)
       .where(eq(checklistItems.id, id))
       .returning();
     return result[0];

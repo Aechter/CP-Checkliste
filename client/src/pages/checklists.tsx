@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
-import { ChecklistCard } from "@/components/ChecklistCard";
+import { ChecklistCardContainer } from "@/components/ChecklistCardContainer";
 import { CreateChecklistDialog } from "@/components/CreateChecklistDialog";
 import { EditChecklistDialog } from "@/components/EditChecklistDialog";
 import { CreateItemDialog } from "@/components/CreateItemDialog";
@@ -37,21 +37,6 @@ export default function ChecklistsPage() {
     },
     enabled: !trimbleLoading,
   });
-
-  const itemsQueries = checklists.map((checklist) =>
-    useQuery<ChecklistItem[]>({
-      queryKey: ["/api/checklists", checklist.id, "items"],
-      queryFn: async () => {
-        const res = await fetch(`/api/checklists/${checklist.id}/items`, {
-          credentials: "include",
-        });
-        if (!res.ok) {
-          throw new Error(`${res.status}: ${res.statusText}`);
-        }
-        return res.json();
-      },
-    })
-  );
 
   const createChecklistMutation = useMutation({
     mutationFn: async (data: { title: string }) => {
@@ -118,7 +103,7 @@ export default function ChecklistsPage() {
   });
 
   const createItemMutation = useMutation({
-    mutationFn: async ({ checklistId, data }: { checklistId: string; data: { text: string } }) => {
+    mutationFn: async ({ checklistId, data }: { checklistId: string; data: { text: string; dueDate?: Date; priority?: string } }) => {
       const res = await apiRequest("POST", `/api/checklists/${checklistId}/items`, data);
       return res.json();
     },
@@ -190,7 +175,7 @@ export default function ChecklistsPage() {
     }
   };
 
-  const handleAddItem = (checklistId: string, data: { text: string }) => {
+  const handleAddItem = (checklistId: string, data: { text: string; dueDate?: Date; priority?: string }) => {
     createItemMutation.mutate({ checklistId, data });
   };
 
@@ -232,29 +217,23 @@ export default function ChecklistsPage() {
           <EmptyState onCreateChecklist={() => setIsCreateOpen(true)} />
         ) : (
           <div className="space-y-4">
-            {checklists.map((checklist, index) => {
-              const itemsQuery = itemsQueries[index];
-              const items = itemsQuery.data || [];
-              
-              return (
-                <ChecklistCard
-                  key={checklist.id}
-                  checklist={checklist}
-                  items={items}
-                  onDelete={handleDeleteChecklist}
-                  onEdit={(checklist) => {
-                    setSelectedChecklist(checklist);
-                    setIsEditOpen(true);
-                  }}
-                  onAddItem={(checklistId) => {
-                    setSelectedChecklistId(checklistId);
-                    setIsAddItemOpen(true);
-                  }}
-                  onToggleItem={(itemId, completed) => handleToggleItem(itemId, completed, checklist.id)}
-                  onDeleteItem={(itemId) => handleDeleteItem(itemId, checklist.id)}
-                />
-              );
-            })}
+            {checklists.map((checklist) => (
+              <ChecklistCardContainer
+                key={checklist.id}
+                checklist={checklist}
+                onDelete={handleDeleteChecklist}
+                onEdit={(checklist) => {
+                  setSelectedChecklist(checklist);
+                  setIsEditOpen(true);
+                }}
+                onAddItem={(checklistId) => {
+                  setSelectedChecklistId(checklistId);
+                  setIsAddItemOpen(true);
+                }}
+                onToggleItem={handleToggleItem}
+                onDeleteItem={handleDeleteItem}
+              />
+            ))}
           </div>
         )}
       </main>
