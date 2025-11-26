@@ -21,6 +21,8 @@ export const checklistItems = pgTable("checklist_items", {
   priority: text("priority", { enum: ["low", "medium", "high"] }),
   assignedTo: text("assigned_to"),
   assignedToName: text("assigned_to_name"),
+  createdBy: text("created_by"),
+  createdByName: text("created_by_name"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

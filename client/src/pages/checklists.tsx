@@ -138,7 +138,11 @@ export default function ChecklistsPage() {
 
   const createItemMutation = useMutation({
     mutationFn: async ({ checklistId, data }: { checklistId: string; data: { text: string; dueDate?: Date; priority?: string } }) => {
-      const res = await apiRequest("POST", `/api/checklists/${checklistId}/items`, data);
+      const res = await apiRequest("POST", `/api/checklists/${checklistId}/items`, {
+        ...data,
+        createdBy: user?.id,
+        createdByName: user?.displayName,
+      });
       return res.json();
     },
     onSuccess: (_data, variables) => {

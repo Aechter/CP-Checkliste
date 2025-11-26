@@ -209,6 +209,8 @@ export class DatabaseStorage implements IStorage {
         text: templateItem.text,
         priority: templateItem.priority,
         completed: false,
+        createdBy,
+        createdByName,
       });
     }
 

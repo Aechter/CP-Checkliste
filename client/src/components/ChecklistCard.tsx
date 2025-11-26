@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Trash2, Pencil, Plus, FileText } from "lucide-react";
+import { ChevronDown, ChevronUp, Trash2, Pencil, Plus, FileText, User } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -92,6 +92,12 @@ export function ChecklistCard({
       {totalCount > 0 && (
         <div className="px-6 pb-4">
           <Progress value={progress} className="h-2" data-testid={`progress-${checklist.id}`} />
+        </div>
+      )}
+      {checklist.createdByName && (
+        <div className="px-6 pb-3 flex items-center gap-2 text-xs text-muted-foreground" data-testid={`creator-info-${checklist.id}`}>
+          <User className="w-3 h-3" />
+          <span>Erstellt von {checklist.createdByName}</span>
         </div>
       )}
       {isExpanded && (
