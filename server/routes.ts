@@ -4,8 +4,26 @@ import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { insertChecklistSchema, insertChecklistItemSchema, insertTemplateSchema, insertTemplateItemSchema, insertCommentSchema, insertTeamMemberSchema } from "@shared/schema";
 import { z } from "zod";
+import path from "path";
+import fs from "fs";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Serve manifest.json with CORS headers for Trimble Connect
+  app.get("/manifest.json", (req, res) => {
+    res.header("Access-Control-Allow-Origin", "*");
+    res.header("Access-Control-Allow-Methods", "GET, OPTIONS");
+    res.header("Access-Control-Allow-Headers", "Content-Type");
+    res.header("Content-Type", "application/json");
+    
+    const manifestPath = path.resolve(process.cwd(), "public", "manifest.json");
+    
+    if (fs.existsSync(manifestPath)) {
+      const manifest = fs.readFileSync(manifestPath, "utf-8");
+      res.send(manifest);
+    } else {
+      res.status(404).json({ error: "Manifest not found" });
+    }
+  });
   app.get("/api/checklists", async (req, res) => {
     try {
       const projectId = req.query.projectId as string;
