@@ -103,7 +103,7 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
 
         // Request permission to get access token for user info
         try {
-          const permissionResult = await extensionAPI.extension.requestPermission();
+          const permissionResult = await extensionAPI.extension.getPermission("accesstoken");
           if (permissionResult === "granted" && currentToken) {
             await fetchUserInfo(currentToken);
           }
@@ -114,8 +114,8 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
             id: "demo-user",
             email: "demo@example.com",
             firstName: "Demo",
-            lastName: "User",
-            displayName: "Demo User",
+            lastName: "Benutzer",
+            displayName: "Demo Benutzer",
           });
         }
 

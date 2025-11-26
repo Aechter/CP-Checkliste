@@ -48,7 +48,7 @@ export interface IStorage {
   deleteTemplateItem(id: string): Promise<boolean>;
 
   // Create checklist from template
-  createChecklistFromTemplate(templateId: string, projectId: string): Promise<Checklist>;
+  createChecklistFromTemplate(templateId: string, projectId: string, createdBy?: string, createdByName?: string): Promise<Checklist>;
   // Create template from checklist
   createTemplateFromChecklist(checklistId: string, title: string, description?: string): Promise<Template>;
 }
@@ -188,7 +188,7 @@ export class DatabaseStorage implements IStorage {
     return result.length > 0;
   }
 
-  async createChecklistFromTemplate(templateId: string, projectId: string): Promise<Checklist> {
+  async createChecklistFromTemplate(templateId: string, projectId: string, createdBy?: string, createdByName?: string): Promise<Checklist> {
     const template = await this.getTemplateById(templateId);
     if (!template) {
       throw new Error("Template not found");
@@ -197,6 +197,8 @@ export class DatabaseStorage implements IStorage {
     const checklist = await this.createChecklist({
       title: template.title,
       projectId,
+      createdBy,
+      createdByName,
     });
 
     const templateItemsList = await this.getItemsByTemplate(templateId);

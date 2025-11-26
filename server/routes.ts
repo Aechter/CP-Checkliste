@@ -313,13 +313,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/templates/:id/create-checklist", async (req, res) => {
     try {
       const { id } = req.params;
-      const { projectId } = req.body;
+      const { projectId, createdBy, createdByName } = req.body;
       
       if (!projectId) {
         return res.status(400).json({ error: "projectId is required" });
       }
       
-      const checklist = await storage.createChecklistFromTemplate(id, projectId);
+      const checklist = await storage.createChecklistFromTemplate(id, projectId, createdBy, createdByName);
       res.status(201).json(checklist);
     } catch (error) {
       console.error("Error creating checklist from template:", error);

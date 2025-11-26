@@ -22,7 +22,7 @@ import type { Checklist, ChecklistItem, Template, TemplateItem } from "@shared/s
 import cpLogo from "@assets/CP Logo_1764139654703.jpg";
 
 export default function ChecklistsPage() {
-  const { project, isLoading: trimbleLoading } = useTrimbleConnect();
+  const { project, user, isLoading: trimbleLoading } = useTrimbleConnect();
   const { toast } = useToast();
   
   // Checklists state
@@ -69,7 +69,12 @@ export default function ChecklistsPage() {
   // Checklist mutations
   const createChecklistMutation = useMutation({
     mutationFn: async (data: { title: string }) => {
-      const res = await apiRequest("POST", "/api/checklists", { ...data, projectId });
+      const res = await apiRequest("POST", "/api/checklists", { 
+        ...data, 
+        projectId,
+        createdBy: user?.id,
+        createdByName: user?.displayName,
+      });
       return res.json();
     },
     onSuccess: () => {
@@ -299,7 +304,11 @@ export default function ChecklistsPage() {
 
   const createChecklistFromTemplateMutation = useMutation({
     mutationFn: async (templateId: string) => {
-      const res = await apiRequest("POST", `/api/templates/${templateId}/create-checklist`, { projectId });
+      const res = await apiRequest("POST", `/api/templates/${templateId}/create-checklist`, { 
+        projectId,
+        createdBy: user?.id,
+        createdByName: user?.displayName,
+      });
       return res.json();
     },
     onSuccess: () => {
