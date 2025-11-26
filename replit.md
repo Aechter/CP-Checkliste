@@ -24,6 +24,10 @@ A German-language web extension called "CP-Checklisten" (Christmann + Pfeifer Ch
 7. **User Attribution**: Tracks and displays who created each checklist (from Trimble Connect)
 8. **Trimble Connect Integration**: Embedded within Trimble Connect workspace
 9. **Project Context**: Automatically associates checklists with current Trimble Connect project
+10. **Task Assignment**: Assign tasks to team members from Trimble Connect project
+11. **Comments on Tasks**: Add and view comments on individual checklist items
+12. **Search and Filter**: Filter checklists by search query, priority, completion status, and assignment
+13. **Multi-User Collaboration**: WebSocket infrastructure for real-time updates (foundation)
 
 ## Project Structure
 
@@ -31,11 +35,13 @@ A German-language web extension called "CP-Checklisten" (Christmann + Pfeifer Ch
 client/
 ├── src/
 │   ├── contexts/
-│   │   └── TrimbleConnectContext.tsx    # Trimble Connect API integration
+│   │   └── TrimbleConnectContext.tsx    # Trimble Connect API integration + team members
 │   ├── components/
+│   │   ├── AssignmentPicker.tsx         # Dropdown to assign tasks to team members
 │   │   ├── ChecklistCard.tsx            # Individual checklist with accordion
 │   │   ├── ChecklistCardContainer.tsx   # Data fetching wrapper for checklist
-│   │   ├── ChecklistItemRow.tsx         # Checkbox item component
+│   │   ├── ChecklistItemRow.tsx         # Checkbox item with assignment/comments
+│   │   ├── CommentsDrawer.tsx           # Slide-out drawer for task comments
 │   │   ├── CreateChecklistDialog.tsx    # Dialog for creating checklists
 │   │   ├── CreateFromTemplateDialog.tsx # Choose template or empty checklist
 │   │   ├── CreateItemDialog.tsx         # Dialog for adding items
@@ -44,6 +50,7 @@ client/
 │   │   ├── EditChecklistDialog.tsx      # Dialog for editing checklists
 │   │   ├── EditTemplateDialog.tsx       # Dialog for editing templates
 │   │   ├── EmptyState.tsx               # Empty state UI
+│   │   ├── FilterBar.tsx                # Search input and filter buttons
 │   │   ├── LoadingState.tsx             # Loading skeleton
 │   │   ├── SaveAsTemplateDialog.tsx     # Save checklist as template
 │   │   ├── TemplateCard.tsx             # Individual template with items
@@ -53,7 +60,7 @@ client/
 │   │   └── checklists.tsx               # Main page with Tabs (Checklisten/Vorlagen)
 │   └── App.tsx                          # Root component with routing
 server/
-├── routes.ts                            # API routes
+├── routes.ts                            # API routes with WebSocket support
 ├── storage.ts                           # Storage interface and implementation
 └── db.ts                                # Database connection (Neon serverless)
 shared/
@@ -96,6 +103,22 @@ shared/
 - `priority`: Optional priority level (enum: "low", "medium", "high")
 - `createdAt`: Creation timestamp
 
+### ItemComment
+- `id`: Unique identifier (UUID)
+- `itemId`: Parent checklist item ID
+- `text`: Comment text
+- `createdBy`: Optional user ID from Trimble Connect
+- `createdByName`: Optional user display name from Trimble Connect
+- `createdAt`: Creation timestamp
+
+### TeamMember (Cache)
+- `id`: Unique identifier (UUID)
+- `projectId`: Associated Trimble Connect project ID
+- `userId`: Trimble Connect user ID
+- `displayName`: User display name
+- `email`: Optional user email
+- `cachedAt`: Cache timestamp
+
 ## API Endpoints
 
 ### Checklists
@@ -110,6 +133,20 @@ shared/
 - `POST /api/checklists/:id/items` - Add an item to a checklist
 - `PATCH /api/items/:id` - Update an item (toggle completion, edit text)
 - `DELETE /api/items/:id` - Delete an item
+- `POST /api/items/:id/assign` - Assign item to a user
+- `DELETE /api/items/:id/assign` - Unassign item from user
+
+### Item Comments
+- `GET /api/items/:id/comments` - Get all comments for an item
+- `GET /api/items/:id/comments/count` - Get comment count for an item
+- `POST /api/items/:id/comments` - Add a comment to an item
+
+### Team Members
+- `GET /api/team-members?projectId={id}` - Get cached team members for project
+- `POST /api/team-members/sync` - Sync team members from Trimble Connect
+
+### Search
+- `GET /api/search?projectId={id}&q={query}` - Search checklists and items
 
 ### Templates
 - `GET /api/templates` - Get all templates
@@ -193,6 +230,16 @@ npm run db:push
 ```
 
 ## Recent Changes
+
+### 2025-11-26 (Phase 5): Multi-User Collaboration
+- Added itemComments and teamMembers database tables
+- Implemented task assignment to team members (AssignmentPicker component)
+- Added comments feature on individual checklist items (CommentsDrawer component)
+- Created FilterBar component for search and filtering checklists
+- Extended TrimbleConnectContext to fetch and cache team members from Trimble Connect API
+- Added WebSocket server foundation for future real-time updates
+- Integrated assignment and comment features into ChecklistItemRow component
+- All API endpoints validated with Zod schemas
 
 ### 2025-11-26 (Phase 4): User Attribution
 - Added createdBy and createdByName fields to checklists and checklist items
