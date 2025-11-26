@@ -210,7 +210,6 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
         };
 
         extensionAPI.ui.setMenu(mainMenu);
-        extensionAPI.ui.setActiveMenuItem("view_all_checklists");
 
         // Get current project - works in both contexts
         const currentProject = await extensionAPI.project.getCurrentProject();
