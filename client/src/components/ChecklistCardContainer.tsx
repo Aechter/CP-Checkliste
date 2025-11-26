@@ -11,6 +11,8 @@ interface ChecklistCardContainerProps {
   onDeleteItem: (itemId: string, checklistId: string) => void;
   onEditItem?: (item: ChecklistItem) => void;
   onSaveAsTemplate?: (checklist: Checklist) => void;
+  onAssignItem?: (itemId: string, userId: string, userName: string, checklistId: string) => void;
+  onUnassignItem?: (itemId: string, checklistId: string) => void;
 }
 
 export function ChecklistCardContainer({
@@ -22,6 +24,8 @@ export function ChecklistCardContainer({
   onDeleteItem,
   onEditItem,
   onSaveAsTemplate,
+  onAssignItem,
+  onUnassignItem,
 }: ChecklistCardContainerProps) {
   const { data: items = [], isLoading } = useQuery<ChecklistItem[]>({
     queryKey: ["/api/checklists", checklist.id, "items"],
@@ -48,6 +52,8 @@ export function ChecklistCardContainer({
         onDeleteItem={(itemId) => onDeleteItem(itemId, checklist.id)}
         onEditItem={onEditItem}
         onSaveAsTemplate={onSaveAsTemplate}
+        onAssignItem={onAssignItem ? (itemId, userId, userName) => onAssignItem(itemId, userId, userName, checklist.id) : undefined}
+        onUnassignItem={onUnassignItem ? (itemId) => onUnassignItem(itemId, checklist.id) : undefined}
       />
     );
   }
@@ -63,6 +69,8 @@ export function ChecklistCardContainer({
       onDeleteItem={(itemId) => onDeleteItem(itemId, checklist.id)}
       onEditItem={onEditItem}
       onSaveAsTemplate={onSaveAsTemplate}
+      onAssignItem={onAssignItem ? (itemId, userId, userName) => onAssignItem(itemId, userId, userName, checklist.id) : undefined}
+      onUnassignItem={onUnassignItem ? (itemId) => onUnassignItem(itemId, checklist.id) : undefined}
     />
   );
 }

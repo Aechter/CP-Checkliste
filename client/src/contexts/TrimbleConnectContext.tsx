@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import * as Extensions from "trimble-connect-project-workspace-api";
+import { apiRequest } from "@/lib/queryClient";
 
 interface TrimbleUser {
   id: string;
@@ -9,13 +10,24 @@ interface TrimbleUser {
   displayName: string;
 }
 
+export interface TeamMember {
+  id: string;
+  projectId: string;
+  displayName: string;
+  email: string | null;
+  role: string | null;
+  lastSynced: Date | null;
+}
+
 interface TrimbleConnectContextValue {
   api: any | null;
   project: any | null;
   user: TrimbleUser | null;
   accessToken: string | null;
+  teamMembers: TeamMember[];
   isLoading: boolean;
   error: Error | null;
+  refreshTeamMembers: () => Promise<void>;
 }
 
 const TrimbleConnectContext = createContext<TrimbleConnectContextValue>({
@@ -23,8 +35,10 @@ const TrimbleConnectContext = createContext<TrimbleConnectContextValue>({
   project: null,
   user: null,
   accessToken: null,
+  teamMembers: [],
   isLoading: true,
   error: null,
+  refreshTeamMembers: async () => {},
 });
 
 export function useTrimbleConnect() {
@@ -44,8 +58,46 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
   const [project, setProject] = useState<any | null>(null);
   const [user, setUser] = useState<TrimbleUser | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+
+  const refreshTeamMembers = async () => {
+    if (!project?.id) return;
+    try {
+      const response = await fetch(`/api/team-members?projectId=${project.id}`);
+      if (response.ok) {
+        const members = await response.json();
+        setTeamMembers(members);
+      }
+    } catch (err) {
+      console.error("Failed to fetch team members:", err);
+    }
+  };
+
+  const syncTeamMembersFromTrimble = async (token: string, projectId: string) => {
+    try {
+      const response = await fetch(`https://app.connect.trimble.com/tc/api/2.0/projects/${projectId}/users`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      if (response.ok) {
+        const trimbleMembers = await response.json();
+        const members = trimbleMembers.map((m: any) => ({
+          id: m.id,
+          projectId,
+          displayName: `${m.firstName || ""} ${m.lastName || ""}`.trim() || m.email || "Unbekannt",
+          email: m.email || null,
+          role: m.role || null,
+        }));
+        await apiRequest("POST", "/api/team-members/sync", { projectId, members });
+        await refreshTeamMembers();
+      }
+    } catch (err) {
+      console.error("Failed to sync team members from Trimble:", err);
+    }
+  };
 
   useEffect(() => {
     async function initializeExtension() {
@@ -101,6 +153,19 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
         const currentProject = await extensionAPI.project.getCurrentProject();
         setProject(currentProject);
 
+        // Load cached team members first
+        if (currentProject?.id) {
+          try {
+            const membersResponse = await fetch(`/api/team-members?projectId=${currentProject.id}`);
+            if (membersResponse.ok) {
+              const cachedMembers = await membersResponse.json();
+              setTeamMembers(cachedMembers);
+            }
+          } catch (err) {
+            console.error("Failed to load cached team members:", err);
+          }
+        }
+
         // Request permission to get access token for user info
         try {
           const permissionResult = await extensionAPI.extension.getPermission("accesstoken");
@@ -123,14 +188,20 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
       } catch (err) {
         console.error("Failed to initialize Trimble Connect extension:", err);
         // Running in standalone mode - set demo values
-        setUser({
+        const demoUser = {
           id: "demo-user",
           email: "demo@example.com",
           firstName: "Demo",
           lastName: "Benutzer",
           displayName: "Demo Benutzer",
-        });
+        };
+        setUser(demoUser);
         setProject({ id: "demo-project", name: "Demo Projekt" });
+        setTeamMembers([
+          { id: "demo-user", projectId: "demo-project", displayName: "Demo Benutzer", email: "demo@example.com", role: "admin", lastSynced: null },
+          { id: "demo-user-2", projectId: "demo-project", displayName: "Max Mustermann", email: "max@example.com", role: "member", lastSynced: null },
+          { id: "demo-user-3", projectId: "demo-project", displayName: "Anna Schmidt", email: "anna@example.com", role: "member", lastSynced: null },
+        ]);
         setError(null);
         setIsLoading(false);
       }
@@ -162,7 +233,7 @@ export function TrimbleConnectProvider({ children }: TrimbleConnectProviderProps
   }, []);
 
   return (
-    <TrimbleConnectContext.Provider value={{ api, project, user, accessToken, isLoading, error }}>
+    <TrimbleConnectContext.Provider value={{ api, project, user, accessToken, teamMembers, isLoading, error, refreshTeamMembers }}>
       {children}
     </TrimbleConnectContext.Provider>
   );

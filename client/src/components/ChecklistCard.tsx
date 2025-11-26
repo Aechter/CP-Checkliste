@@ -17,6 +17,8 @@ interface ChecklistCardProps {
   onDeleteItem: (itemId: string) => void;
   onEditItem?: (item: ChecklistItem) => void;
   onSaveAsTemplate?: (checklist: Checklist) => void;
+  onAssignItem?: (itemId: string, userId: string, userName: string) => void;
+  onUnassignItem?: (itemId: string) => void;
 }
 
 export function ChecklistCard({
@@ -29,6 +31,8 @@ export function ChecklistCard({
   onDeleteItem,
   onEditItem,
   onSaveAsTemplate,
+  onAssignItem,
+  onUnassignItem,
 }: ChecklistCardProps) {
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -111,6 +115,8 @@ export function ChecklistCard({
                   onToggle={onToggleItem}
                   onDelete={onDeleteItem}
                   onEdit={onEditItem}
+                  onAssign={onAssignItem}
+                  onUnassign={onUnassignItem}
                 />
               ))}
             </div>

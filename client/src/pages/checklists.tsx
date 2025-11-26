@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Plus, FileText, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { EditTemplateDialog } from "@/components/EditTemplateDialog";
 import { CreateTemplateItemDialog } from "@/components/CreateTemplateItemDialog";
 import { SaveAsTemplateDialog } from "@/components/SaveAsTemplateDialog";
 import { CreateFromTemplateDialog } from "@/components/CreateFromTemplateDialog";
+import { FilterBar } from "@/components/FilterBar";
 import { useTrimbleConnect } from "@/contexts/TrimbleConnectContext";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -42,6 +43,15 @@ export default function ChecklistsPage() {
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState("checklists");
+  
+  // Filter and search state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filters, setFilters] = useState<{
+    priority?: string;
+    completed?: boolean;
+    hasAssignment?: boolean;
+    overdue?: boolean;
+  }>({});
 
   const projectId = project?.id || "demo-project";
 
@@ -194,6 +204,48 @@ export default function ChecklistsPage() {
       toast({
         title: "Fehler",
         description: "Aufgabe konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const assignItemMutation = useMutation({
+    mutationFn: async ({ id, checklistId, userId, userName }: { id: string; checklistId: string; userId: string; userName: string }) => {
+      const res = await apiRequest("POST", `/api/items/${id}/assign`, { assignedTo: userId, assignedToName: userName });
+      return res.json();
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/checklists", variables.checklistId, "items"] });
+      toast({
+        title: "Zuweisung aktualisiert",
+        description: "Die Aufgabe wurde erfolgreich zugewiesen.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Fehler",
+        description: "Zuweisung konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const unassignItemMutation = useMutation({
+    mutationFn: async ({ id, checklistId }: { id: string; checklistId: string }) => {
+      const res = await apiRequest("DELETE", `/api/items/${id}/assign`);
+      return res.json();
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/checklists", variables.checklistId, "items"] });
+      toast({
+        title: "Zuweisung entfernt",
+        description: "Die Zuweisung wurde erfolgreich entfernt.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Fehler",
+        description: "Zuweisung konnte nicht entfernt werden. Bitte versuchen Sie es erneut.",
         variant: "destructive",
       });
     },
@@ -382,6 +434,14 @@ export default function ChecklistsPage() {
     deleteItemMutation.mutate({ id: itemId, checklistId });
   };
 
+  const handleAssignItem = (itemId: string, userId: string, userName: string, checklistId: string) => {
+    assignItemMutation.mutate({ id: itemId, checklistId, userId, userName });
+  };
+
+  const handleUnassignItem = (itemId: string, checklistId: string) => {
+    unassignItemMutation.mutate({ id: itemId, checklistId });
+  };
+
   const handleCreateTemplate = (data: { title: string; description?: string }) => {
     createTemplateMutation.mutate(data);
   };
@@ -464,11 +524,21 @@ export default function ChecklistsPage() {
           </TabsList>
 
           <TabsContent value="checklists">
+            <FilterBar
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              filters={filters}
+              onFiltersChange={setFilters}
+            />
             {checklists.length === 0 ? (
               <EmptyState onCreateChecklist={() => setIsCreateFromTemplateOpen(true)} />
             ) : (
               <div className="space-y-4">
-                {checklists.map((checklist) => (
+                {checklists
+                  .filter((checklist) => 
+                    !searchQuery || checklist.title.toLowerCase().includes(searchQuery.toLowerCase())
+                  )
+                  .map((checklist) => (
                   <ChecklistCardContainer
                     key={checklist.id}
                     checklist={checklist}
@@ -487,6 +557,8 @@ export default function ChecklistsPage() {
                       setSelectedChecklist(checklist);
                       setIsSaveAsTemplateOpen(true);
                     }}
+                    onAssignItem={handleAssignItem}
+                    onUnassignItem={handleUnassignItem}
                   />
                 ))}
               </div>

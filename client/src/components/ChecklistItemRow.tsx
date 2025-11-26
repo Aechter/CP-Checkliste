@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Trash2, Pencil, Calendar } from "lucide-react";
+import { Trash2, Pencil, Calendar, User } from "lucide-react";
 import { format, isPast, isToday } from "date-fns";
 import { de } from "date-fns/locale";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { AssignmentPicker } from "./AssignmentPicker";
+import { CommentsDrawer } from "./CommentsDrawer";
 import type { ChecklistItem } from "@shared/schema";
 
 interface ChecklistItemRowProps {
@@ -12,6 +14,8 @@ interface ChecklistItemRowProps {
   onToggle: (itemId: string, completed: boolean) => void;
   onDelete: (itemId: string) => void;
   onEdit?: (item: ChecklistItem) => void;
+  onAssign?: (itemId: string, userId: string, userName: string) => void;
+  onUnassign?: (itemId: string) => void;
 }
 
 const priorityLabels: Record<string, string> = {
@@ -20,7 +24,7 @@ const priorityLabels: Record<string, string> = {
   high: "Hoch",
 };
 
-export function ChecklistItemRow({ item, onToggle, onDelete, onEdit }: ChecklistItemRowProps) {
+export function ChecklistItemRow({ item, onToggle, onDelete, onEdit, onAssign, onUnassign }: ChecklistItemRowProps) {
   const [isHovered, setIsHovered] = useState(false);
 
   const getPriorityColor = (priority: string | null) => {
@@ -71,8 +75,8 @@ export function ChecklistItemRow({ item, onToggle, onDelete, onEdit }: Checklist
         >
           {item.text}
         </span>
-        {(item.dueDate || item.priority) && (
-          <div className="flex gap-2">
+        {(item.dueDate || item.priority || item.assignedToName) && (
+          <div className="flex flex-wrap gap-2">
             {item.dueDate && (
               <Badge
                 variant="outline"
@@ -92,30 +96,51 @@ export function ChecklistItemRow({ item, onToggle, onDelete, onEdit }: Checklist
                 {priorityLabels[item.priority] || item.priority}
               </Badge>
             )}
+            {item.assignedToName && (
+              <Badge
+                variant="outline"
+                className="text-xs bg-primary/10 text-primary border-primary/20"
+                data-testid={`badge-assigned-${item.id}`}
+              >
+                <User className="w-3 h-3 mr-1" />
+                {item.assignedToName}
+              </Badge>
+            )}
           </div>
         )}
       </div>
-      <div className={`flex gap-1 transition-opacity ${isHovered ? "opacity-100" : "opacity-0"}`}>
-        {onEdit && (
+      <div className="flex gap-1">
+        <CommentsDrawer item={item} />
+        {onAssign && onUnassign && (
+          <AssignmentPicker
+            assignedTo={item.assignedTo}
+            assignedToName={item.assignedToName}
+            onAssign={(userId, userName) => onAssign(item.id, userId, userName)}
+            onUnassign={() => onUnassign(item.id)}
+          />
+        )}
+        <div className={`flex gap-1 transition-opacity ${isHovered ? "opacity-100" : "opacity-0"}`}>
+          {onEdit && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => onEdit(item)}
+              data-testid={`button-edit-item-${item.id}`}
+              className="h-8 w-8"
+            >
+              <Pencil className="w-4 h-4" />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => onEdit(item)}
-            data-testid={`button-edit-item-${item.id}`}
-            className="h-8 w-8"
+            onClick={() => onDelete(item.id)}
+            data-testid={`button-delete-item-${item.id}`}
+            className="h-8 w-8 text-destructive hover:text-destructive"
           >
-            <Pencil className="w-4 h-4" />
+            <Trash2 className="w-4 h-4" />
           </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => onDelete(item.id)}
-          data-testid={`button-delete-item-${item.id}`}
-          className="h-8 w-8 text-destructive hover:text-destructive"
-        >
-          <Trash2 className="w-4 h-4" />
-        </Button>
+        </div>
       </div>
     </div>
   );
