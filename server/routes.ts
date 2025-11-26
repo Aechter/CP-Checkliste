@@ -1,7 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { insertChecklistSchema, insertChecklistItemSchema, insertTemplateSchema, insertTemplateItemSchema } from "@shared/schema";
+import { insertChecklistSchema, insertChecklistItemSchema, insertTemplateSchema, insertTemplateItemSchema, insertCommentSchema, insertTeamMemberSchema } from "@shared/schema";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -345,7 +346,235 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Comment routes
+  app.get("/api/items/:id/comments", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const item = await storage.getItemById(id);
+      if (!item) {
+        return res.status(404).json({ error: "Item not found" });
+      }
+      const comments = await storage.getCommentsByItem(id);
+      res.json(comments);
+    } catch (error) {
+      console.error("Error fetching comments:", error);
+      res.status(500).json({ error: "Failed to fetch comments" });
+    }
+  });
+
+  app.get("/api/items/:id/comments/count", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const count = await storage.getCommentCountByItem(id);
+      res.json({ count });
+    } catch (error) {
+      console.error("Error fetching comment count:", error);
+      res.status(500).json({ error: "Failed to fetch comment count" });
+    }
+  });
+
+  app.post("/api/items/:id/comments", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const item = await storage.getItemById(id);
+      if (!item) {
+        return res.status(404).json({ error: "Item not found" });
+      }
+      const validatedData = insertCommentSchema.parse({
+        ...req.body,
+        itemId: id,
+      });
+      const comment = await storage.createComment(validatedData);
+      broadcast({ type: "comment_added", itemId: id, comment });
+      res.status(201).json(comment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid comment data", details: error.errors });
+      }
+      console.error("Error creating comment:", error);
+      res.status(500).json({ error: "Failed to create comment" });
+    }
+  });
+
+  app.patch("/api/comments/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { text } = req.body;
+      if (!text) {
+        return res.status(400).json({ error: "text is required" });
+      }
+      const updatedComment = await storage.updateComment(id, text);
+      if (!updatedComment) {
+        return res.status(404).json({ error: "Comment not found" });
+      }
+      broadcast({ type: "comment_updated", comment: updatedComment });
+      res.json(updatedComment);
+    } catch (error) {
+      console.error("Error updating comment:", error);
+      res.status(500).json({ error: "Failed to update comment" });
+    }
+  });
+
+  app.delete("/api/comments/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const comment = await storage.getCommentById(id);
+      const deleted = await storage.deleteComment(id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Comment not found" });
+      }
+      if (comment) {
+        broadcast({ type: "comment_deleted", commentId: id, itemId: comment.itemId });
+      }
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting comment:", error);
+      res.status(500).json({ error: "Failed to delete comment" });
+    }
+  });
+
+  // Team members routes
+  app.get("/api/team-members", async (req, res) => {
+    try {
+      const projectId = req.query.projectId as string;
+      if (!projectId) {
+        return res.status(400).json({ error: "projectId is required" });
+      }
+      const members = await storage.getTeamMembersByProject(projectId);
+      res.json(members);
+    } catch (error) {
+      console.error("Error fetching team members:", error);
+      res.status(500).json({ error: "Failed to fetch team members" });
+    }
+  });
+
+  app.post("/api/team-members/sync", async (req, res) => {
+    try {
+      const { projectId, members } = req.body;
+      if (!projectId || !members) {
+        return res.status(400).json({ error: "projectId and members are required" });
+      }
+      const validatedMembers = z.array(insertTeamMemberSchema).parse(members);
+      const synced = await storage.syncTeamMembers(projectId, validatedMembers);
+      res.json(synced);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid member data", details: error.errors });
+      }
+      console.error("Error syncing team members:", error);
+      res.status(500).json({ error: "Failed to sync team members" });
+    }
+  });
+
+  // Assignment routes
+  app.post("/api/items/:id/assign", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { assignedTo, assignedToName } = req.body;
+      const updatedItem = await storage.updateItem(id, { assignedTo, assignedToName });
+      if (!updatedItem) {
+        return res.status(404).json({ error: "Item not found" });
+      }
+      broadcast({ type: "item_updated", item: updatedItem });
+      res.json(updatedItem);
+    } catch (error) {
+      console.error("Error assigning item:", error);
+      res.status(500).json({ error: "Failed to assign item" });
+    }
+  });
+
+  app.delete("/api/items/:id/assign", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updatedItem = await storage.updateItem(id, { assignedTo: null, assignedToName: null });
+      if (!updatedItem) {
+        return res.status(404).json({ error: "Item not found" });
+      }
+      broadcast({ type: "item_updated", item: updatedItem });
+      res.json(updatedItem);
+    } catch (error) {
+      console.error("Error unassigning item:", error);
+      res.status(500).json({ error: "Failed to unassign item" });
+    }
+  });
+
+  // Search routes
+  app.get("/api/checklists/search", async (req, res) => {
+    try {
+      const projectId = req.query.projectId as string;
+      const query = req.query.q as string;
+      if (!projectId) {
+        return res.status(400).json({ error: "projectId is required" });
+      }
+      if (!query) {
+        const checklists = await storage.getChecklistsByProject(projectId);
+        return res.json(checklists);
+      }
+      const checklists = await storage.searchChecklists(projectId, query);
+      res.json(checklists);
+    } catch (error) {
+      console.error("Error searching checklists:", error);
+      res.status(500).json({ error: "Failed to search checklists" });
+    }
+  });
+
+  app.get("/api/checklists/:id/items/filter", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { priority, completed, hasAssignment, overdue } = req.query;
+      
+      const filters: {
+        priority?: string;
+        completed?: boolean;
+        hasAssignment?: boolean;
+        overdue?: boolean;
+      } = {};
+      
+      if (priority) filters.priority = priority as string;
+      if (completed !== undefined) filters.completed = completed === "true";
+      if (hasAssignment !== undefined) filters.hasAssignment = hasAssignment === "true";
+      if (overdue !== undefined) filters.overdue = overdue === "true";
+
+      const items = await storage.getFilteredItems(id, filters);
+      res.json(items);
+    } catch (error) {
+      console.error("Error filtering items:", error);
+      res.status(500).json({ error: "Failed to filter items" });
+    }
+  });
+
   const httpServer = createServer(app);
+
+  // WebSocket server for real-time updates
+  const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
+  const clients = new Set<WebSocket>();
+
+  function broadcast(message: object) {
+    const data = JSON.stringify(message);
+    clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(data);
+      }
+    });
+  }
+
+  wss.on("connection", (ws) => {
+    clients.add(ws);
+    console.log("WebSocket client connected");
+
+    ws.on("close", () => {
+      clients.delete(ws);
+      console.log("WebSocket client disconnected");
+    });
+
+    ws.on("error", (error) => {
+      console.error("WebSocket error:", error);
+      clients.delete(ws);
+    });
+  });
+
+  // Expose broadcast function for routes to use
+  (app as any).broadcast = broadcast;
 
   return httpServer;
 }
