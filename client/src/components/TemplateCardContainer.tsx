@@ -23,6 +23,15 @@ export function TemplateCardContainer({
 }: TemplateCardContainerProps) {
   const { data: items = [] } = useQuery<TemplateItem[]>({
     queryKey: ["/api/templates", template.id, "items"],
+    queryFn: async () => {
+      const res = await fetch(`/api/templates/${template.id}/items`, {
+        credentials: "include",
+      });
+      if (!res.ok) {
+        throw new Error(`${res.status}: ${res.statusText}`);
+      }
+      return res.json();
+    },
   });
 
   return (
